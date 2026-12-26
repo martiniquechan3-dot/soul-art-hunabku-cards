@@ -925,9 +925,11 @@ a {
 }
 
 .roles h3 em {
+  display: block;
   font-style: normal;
+  font-size: 12px;
+  letter-spacing: 0.18em;
   color: var(--sage-deep);
-  margin-right: 6px;
 }
 
 .roles p {
@@ -1239,6 +1241,7 @@ a {
   color: var(--bg);
   font-size: 14px;
   letter-spacing: 0.08em;
+  white-space: nowrap;
   animation: toast 2.6s var(--ease) both;
 }
 
@@ -1275,7 +1278,7 @@ body.is-locked {
 .share__hint,
 .offer strong,
 .offer span,
-.roles h3,
+.roles p,
 .note span,
 .result__notice,
 .draw__hint {

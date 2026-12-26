@@ -186,16 +186,33 @@ export async function renderShareImage(input: ShareInput): Promise<HTMLCanvasEle
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
-  // Measure content blocks to centre vertically within the card.
-  const maxW = 740;
-  const ZH_SIZE = 58;
-  const ZH_LH = 96;
-  ctx.font = `400 ${ZH_SIZE}px ${SERIF}`;
-  setSpacing(ctx, 4);
-  const zhLines = wrapChinese(ctx, quoteZh, maxW);
-  setSpacing(ctx, 0);
+  // Pick the largest type size that keeps the quote to ≤3 lines and inside the card.
+  const maxW = 800;
+  const fits = [
+    { zh: 58, glyph: 320 },
+    { zh: 54, glyph: 300 },
+    { zh: 50, glyph: 260 },
+    { zh: 46, glyph: 220 },
+  ];
+  let ZH_SIZE = 46;
+  let ZH_LH = 76;
+  let GLYPH = 220;
+  let zhLines: string[] = [];
   ctx.font = `italic 400 40px ${LATIN}`;
-  const enLines = wrapWords(ctx, quoteEn, maxW - 40);
+  const enLines = wrapWords(ctx, quoteEn, maxW - 60);
+  for (const f of fits) {
+    ctx.font = `400 ${f.zh}px ${SERIF}`;
+    setSpacing(ctx, 4);
+    const lines = wrapChinese(ctx, quoteZh, maxW);
+    setSpacing(ctx, 0);
+    const lh = Math.round(f.zh * 1.65);
+    const total = 50 + f.glyph + 50 + 64 + 96 + 54 + 80 + lines.length * lh + 36 + enLines.length * 56;
+    ZH_SIZE = f.zh;
+    ZH_LH = lh;
+    GLYPH = f.glyph;
+    zhLines = lines;
+    if (lines.length <= 3 && total <= ch - 120) break;
+  }
 
   const blocks: { h: number; draw: (y: number) => void }[] = [
     {
@@ -208,7 +225,7 @@ export async function renderShareImage(input: ShareInput): Promise<HTMLCanvasEle
         setSpacing(ctx, 0);
       },
     },
-    { h: 370, draw: (y) => ctx.drawImage(glyph, W / 2 - 160, y + 26, 320, 320) },
+    { h: GLYPH + 50, draw: (y) => ctx.drawImage(glyph, W / 2 - GLYPH / 2, y + 26, GLYPH, GLYPH) },
     {
       h: 64,
       draw: (y) => {
@@ -261,7 +278,7 @@ export async function renderShareImage(input: ShareInput): Promise<HTMLCanvasEle
         ctx.fillStyle = COLORS.ink;
         ctx.font = `400 ${ZH_SIZE}px ${SERIF}`;
         setSpacing(ctx, 4);
-        zhLines.forEach((l, i) => ctx.fillText(l, W / 2, y + 70 + i * ZH_LH));
+        zhLines.forEach((l, i) => ctx.fillText(l, W / 2, y + ZH_SIZE + 12 + i * ZH_LH));
         setSpacing(ctx, 0);
       },
     },
