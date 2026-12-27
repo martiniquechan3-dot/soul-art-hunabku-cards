@@ -25,7 +25,10 @@ const topbar = (title: string, backId = 'nav-back') => `
     <span></span>
   </header>`;
 
-const footer = () => `<footer class="site-foot"><p class="fine">© ${BRAND.zh} SAH · ${BRAND.en}</p></footer>`;
+const badge = () =>
+  `<img class="brand-badge" src="${import.meta.env.BASE_URL}logo-round.png" alt="${BRAND.zh} ${BRAND.mark} ${BRAND.en} 標誌" width="44" height="44" loading="lazy" />`;
+
+const footer = () => `<footer class="site-foot">${badge()}<p class="fine">© ${BRAND.zh} SAH · ${BRAND.en}</p></footer>`;
 
 const formatDate = (y: number, m: number, d: number) => `${y}年${m}月${d}日`;
 
@@ -47,6 +50,7 @@ export function homeView(el: HTMLElement, go: Navigate) {
       </div>
       <div class="home__foot">
         <button id="open-info" class="text-link" type="button">甚麼是13月亮曆？</button>
+        ${badge()}
         <p class="fine">© ${BRAND.zh} SAH · ${BRAND.en}</p>
       </div>
     </section>`;

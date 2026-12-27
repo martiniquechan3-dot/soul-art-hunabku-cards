@@ -1293,3 +1293,13 @@ body.is-locked {
 .quote-zh .seg {
   display: inline-block;
 }
+
+/* Round brand badge (cropped IG profile logo) */
+.brand-badge {
+  display: block;
+  width: 44px;
+  height: 44px;
+  margin: 4px auto 8px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--card), 0 0 0 4px var(--sage-line), 0 6px 16px -8px rgba(59, 56, 53, 0.5);
+}
