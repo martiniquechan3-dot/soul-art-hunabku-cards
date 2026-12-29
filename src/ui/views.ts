@@ -1,5 +1,5 @@
 import { fullReading, isValidDate, kinFromDate, type KinInfo } from '../calendar/kin';
-import { BRAND, OFFERS } from '../config';
+import { BRAND, LINKS, OFFERS } from '../config';
 import { drawToday, getTodaysDraw, recallBirthday, redrawToday, rememberBirthday } from '../daily';
 import { ORACLE_ROLES } from '../data/meta';
 import quotesJson from '../data/quotes.json';
@@ -28,7 +28,10 @@ const topbar = (title: string, backId = 'nav-back') => `
 const badge = () =>
   `<img class="brand-badge" src="${import.meta.env.BASE_URL}logo-round.png" alt="${BRAND.zh} ${BRAND.mark} ${BRAND.en} 標誌" width="44" height="44" loading="lazy" />`;
 
-const footer = () => `<footer class="site-foot">${badge()}<p class="fine">© ${BRAND.zh} SAH · ${BRAND.en}</p></footer>`;
+const brandFooterLink = () =>
+  `<a class="brand-foot-link" href="${LINKS.igProfile}" target="_blank" rel="noopener noreferrer" aria-label="前往 ${BRAND.en} Instagram 專頁（${BRAND.handle}）">${badge()}<span class="fine">© ${BRAND.zh} SAH · ${BRAND.en}</span></a>`;
+
+const footer = () => `<footer class="site-foot">${brandFooterLink()}</footer>`;
 
 const formatDate = (y: number, m: number, d: number) => `${y}年${m}月${d}日`;
 
@@ -50,8 +53,7 @@ export function homeView(el: HTMLElement, go: Navigate) {
       </div>
       <div class="home__foot">
         <button id="open-info" class="text-link" type="button">甚麼是13月亮曆？</button>
-        ${badge()}
-        <p class="fine">© ${BRAND.zh} SAH · ${BRAND.en}</p>
+        ${brandFooterLink()}
       </div>
     </section>`;
   el.querySelector('#go-birthday')!.addEventListener('click', () => go('#/birthday'));
@@ -89,6 +91,7 @@ export function birthdayView(el: HTMLElement, go: Navigate) {
         <button id="bday-submit" class="btn btn--primary" type="submit">查看我的圖騰 ${ICONS.arrow}</button>
         <div class="note">${ICONS.info}<span>2月29日出生？依照13月亮曆，這天是「0.0 Hunab Ku」日，會與2月28日同屬一個 Kin。<br>生日只會用來即時計算，不會被收集。</span></div>
       </form>
+      ${footer()}
     </section>`;
 
   el.querySelector('#nav-back')!.addEventListener('click', () => go('#/'));
@@ -133,6 +136,7 @@ export function drawView(el: HTMLElement, go: Navigate, params = new URLSearchPa
       </div>
       <p class="draw__status" id="draw-status" aria-live="polite">長按卡片・注入意念</p>
       <p class="fine">${redo ? '新的一張會取代今天剛才那張' : '每天一張，屬於你今天的指引'}</p>
+      ${footer()}
     </section>`;
   el.querySelector('#nav-back')!.addEventListener('click', () => go(redo ? `#/today/${existing}` : '#/', redo));
 
