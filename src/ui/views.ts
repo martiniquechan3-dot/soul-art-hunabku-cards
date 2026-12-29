@@ -1,6 +1,6 @@
 import { fullReading, isValidDate, kinFromDate, type KinInfo } from '../calendar/kin';
 import { BRAND, OFFERS } from '../config';
-import { drawToday, getTodaysDraw, recallBirthday, rememberBirthday } from '../daily';
+import { drawToday, getTodaysDraw, recallBirthday, redrawToday, rememberBirthday } from '../daily';
 import { ORACLE_ROLES } from '../data/meta';
 import quotesJson from '../data/quotes.json';
 import { glyphElement } from './glyphs';
@@ -109,15 +109,16 @@ export function birthdayView(el: HTMLElement, go: Navigate) {
 
 const HOLD_MS = 2200;
 
-export function drawView(el: HTMLElement, go: Navigate) {
+export function drawView(el: HTMLElement, go: Navigate, params = new URLSearchParams()) {
   const existing = getTodaysDraw();
-  if (existing) return go(`#/today/${existing}?again=1`, true);
+  const redo = Boolean(existing && params.get('redo'));
+  if (existing && !redo) return go(`#/today/${existing}?again=1`, true);
 
   const C = 2 * Math.PI * 48;
   el.innerHTML = `
     <section class="view draw">
-      ${topbar('靜心抽卡')}
-      <p class="draw__hint">深呼吸，想著此刻心中的一個問題</p>
+      ${topbar(redo ? '重新靜心' : '靜心抽卡')}
+      <p class="draw__hint">${redo ? '放下剛才的答案，再一次深呼吸<br>讓心安靜下來，重新注入意念' : '深呼吸，想著此刻心中的一個問題'}</p>
       <div class="stage" id="draw-stage" role="button" tabindex="0" aria-label="長按卡片注入意念，鬆手翻卡">
         <svg class="stage__ring" viewBox="0 0 100 100" aria-hidden="true">
           <circle class="track" cx="50" cy="50" r="48" fill="none" stroke-width="0.5"/>
@@ -131,9 +132,9 @@ export function drawView(el: HTMLElement, go: Navigate) {
         </div>
       </div>
       <p class="draw__status" id="draw-status" aria-live="polite">長按卡片・注入意念</p>
-      <p class="fine">每天一張，屬於你今天的指引</p>
+      <p class="fine">${redo ? '新的一張會取代今天剛才那張' : '每天一張，屬於你今天的指引'}</p>
     </section>`;
-  el.querySelector('#nav-back')!.addEventListener('click', () => go('#/'));
+  el.querySelector('#nav-back')!.addEventListener('click', () => go(redo ? `#/today/${existing}` : '#/', redo));
 
   const stage = el.querySelector<HTMLElement>('#draw-stage')!;
   const ring = el.querySelector<SVGCircleElement>('.progress')!;
@@ -177,14 +178,14 @@ export function drawView(el: HTMLElement, go: Navigate) {
     done = true;
     cancelAnimationFrame(raf);
     navigator.vibrate?.(30);
-    const kin = drawToday();
+    const kin = redo ? redrawToday() : drawToday();
     const info = fullReading(kin).destiny;
     const front = el.querySelector<HTMLElement>('#draw-front')!;
     front.append(glyphElement(info.seal.num));
     front.insertAdjacentHTML('beforeend', `<span class="kin">KIN ${kin}</span><span class="name">${info.nameZh}</span>`);
     stage.classList.remove('is-holding');
     stage.classList.add('is-flipped');
-    status.textContent = '你今天的指引出現了';
+    status.textContent = redo ? '新的指引出現了' : '你今天的指引出現了';
     setTimeout(() => go(`#/today/${kin}`, true), 1700);
   }
 
@@ -221,6 +222,7 @@ export function resultView(el: HTMLElement, go: Navigate, mode: 'kin' | 'today',
   const now = new Date();
   const bday = params.get('d')?.split('-').map(Number);
   const todayStr = `${now.getFullYear()}.${now.getMonth() + 1}.${now.getDate()}`;
+  const ownToday = mode === 'today' && getTodaysDraw() === kin;
 
   const title = mode === 'kin' ? '我的本命圖騰' : '今日共時指引';
   const label =
@@ -248,9 +250,10 @@ export function resultView(el: HTMLElement, go: Navigate, mode: 'kin' | 'today',
           .join('')}</p>
         <p class="quote-en">${quote.en}</p>
       </article>
-      ${params.get('again') ? '<p class="result__notice">今天已經抽過了，這是屬於你今天的指引 🌿<br>明天再來，遇見新的共時。</p>' : ''}
+      ${params.get('again') && ownToday ? '<p class="result__notice">今天已經抽過了，這是屬於你今天的指引 🌿<br>如果想換一張，可以按下面「重新靜心」。</p>' : ''}
       <div class="result__actions">
         <button id="open-share" class="btn btn--clay" type="button">${ICONS.download} 儲存分享圖・IG Story</button>
+        ${ownToday ? '<button id="redraw-btn" class="btn btn--ghost" type="button">重新靜心・再長按換一張</button>' : ''}
       </div>
       <details class="details" id="oracle" ${mode === 'kin' ? '' : ''}>
         <summary><span>五力神諭<small>指引・支持・挑戰・隱藏推動力</small></span>${ICONS.chev.replace('<svg', '<svg class="chev"')}</summary>
@@ -304,6 +307,7 @@ export function resultView(el: HTMLElement, go: Navigate, mode: 'kin' | 'today',
   el.querySelector('#open-share')!.addEventListener('click', () =>
     openShare({ info, quoteZh: quote.zh, quoteEn: quote.en, label: shareLabel }),
   );
+  el.querySelector('#redraw-btn')?.addEventListener('click', () => go('#/draw?redo=1'));
   OFFERS.forEach((o) => el.querySelector(`#offer-${o.id}`)!.addEventListener('click', () => openOfferSheet(o.id, info)));
   el.querySelector('#more-a')!.addEventListener('click', () => go(mode === 'kin' ? '#/birthday' : '#/birthday'));
   el.querySelector('#more-b')!.addEventListener('click', () => go(mode === 'kin' ? '#/draw' : '#/'));

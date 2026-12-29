@@ -18,7 +18,7 @@ npm run build    # static files in dist/ — upload to GitHub Pages / Netlify
 | Brand name, WhatsApp number, IG links, CTA wording | `src/config.ts` |
 | 260 bilingual quotes | `src/data/quotes.json` (import from the Drive sheet with `scripts/import-quotes.py`) |
 | Seal / tone names, keywords, descriptions | `src/data/meta.ts` |
-| Your own glyph artwork | put `seal-01.png` … `seal-20.png` in `public/glyphs/`, then set `CUSTOM_GLYPHS = 'all'` in `src/ui/glyphs.ts` |
+| Glyph artwork (from cushion designs) | `python3 scripts/make-glyphs.py <folder of front_01..20.png> [--vivid]` regenerates `public/glyphs/seal-XX.png` |
 | Colours, fonts, spacing | `src/style.css` (`:root` tokens) |
 | Share image layout | `src/share/render.ts` |
 

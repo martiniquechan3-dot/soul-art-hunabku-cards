@@ -21,7 +21,7 @@ function route() {
     case 'birthday':
       return birthdayView(app, go);
     case 'draw':
-      return drawView(app, go);
+      return drawView(app, go, params);
     case 'kin':
       return validKin ? resultView(app, go, 'kin', kin, params) : go('#/birthday', true);
     case 'today':

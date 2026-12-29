@@ -25,9 +25,21 @@ export function getTodaysDraw(now = new Date()): number | null {
 export function drawToday(now = new Date()): number {
   const existing = getTodaysDraw(now);
   if (existing) return existing;
+  return storeNewDraw(now, null);
+}
+
+/** 「重新靜心」: replaces today's card with a different Kin after another long-press. */
+export function redrawToday(now = new Date()): number {
+  return storeNewDraw(now, getTodaysDraw(now));
+}
+
+function storeNewDraw(now: Date, avoid: number | null): number {
   const buf = new Uint32Array(1);
-  crypto.getRandomValues(buf);
-  const kin = (buf[0] % 260) + 1;
+  let kin: number;
+  do {
+    crypto.getRandomValues(buf);
+    kin = (buf[0] % 260) + 1;
+  } while (kin === avoid);
   try {
     // Clean up older days, keep storage tidy.
     for (let i = localStorage.length - 1; i >= 0; i--) {

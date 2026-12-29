@@ -13,7 +13,7 @@ export const GLYPH_EXT = 'png';
  * avoids 20 failed network requests while artwork is still on its way.
  * Set to 'all' once every file is in place.
  */
-export const CUSTOM_GLYPHS: number[] | 'all' = [];
+export const CUSTOM_GLYPHS: number[] | 'all' = 'all';
 
 const c = (cx: number, cy: number, r: number) => `<circle cx="${cx}" cy="${cy}" r="${r}"/>`;
 const p = (d: string) => `<path d="${d}"/>`;
