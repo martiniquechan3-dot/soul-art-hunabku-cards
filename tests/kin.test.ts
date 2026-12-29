@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fullReading, kinFromDate, kinInfo, oracle } from '../src/calendar/kin';
+import { fullReading, isLeapDay, kinFromDate, kinInfo, oracle } from '../src/calendar/kin';
 
 describe('kinFromDate', () => {
   it.each([
@@ -21,11 +21,16 @@ describe('kinFromDate', () => {
     }
   });
 
-  it('treats 29 Feb as 0.0 Hunab Ku (same Kin as 28 Feb)', () => {
+  it('splits 29 Feb (0.0.Hunab Ku) at 12:00 noon: am → 28 Feb, pm → 1 Mar', () => {
     for (const y of [1960, 1984, 2000, 2024]) {
+      expect(isLeapDay(y, 2, 29)).toBe(true);
+      expect(kinFromDate(y, 2, 29, 'am')).toBe(kinFromDate(y, 2, 28));
       expect(kinFromDate(y, 2, 29)).toBe(kinFromDate(y, 2, 28));
+      expect(kinFromDate(y, 2, 29, 'pm')).toBe(kinFromDate(y, 3, 1));
       expect(kinFromDate(y, 3, 1)).toBe((kinFromDate(y, 2, 28) % 260) + 1);
     }
+    expect(isLeapDay(2023, 2, 29)).toBe(false);
+    expect(isLeapDay(2024, 2, 28)).toBe(false);
   });
 
   it('rejects invalid dates', () => {

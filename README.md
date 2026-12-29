@@ -31,6 +31,6 @@ python3 scripts/import-quotes.py /tmp/quotes.csv
 
 ## Notes
 
-- Calendar: reference 26 Jul 1987 = Kin 34; 29 Feb is the 0.0 Hunab Ku day and shares the Kin of 28 Feb.
+- Calendar: reference 26 Jul 1987 = Kin 34; 29 Feb is the `0.0.Hunab Ku` day (before 12:00 noon uses 28 Feb, from 12:00 noon onward uses 1 Mar, per the Foundation for the Law of Time).
 - Privacy: no cookies, no analytics. The daily draw and last birthday are stored only in the visitor's own browser (localStorage).
 - Instagram's in-app browser cannot download files; the share screen detects it and asks visitors to long-press the image to save it.

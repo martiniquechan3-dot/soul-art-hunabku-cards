@@ -55,18 +55,20 @@ function storeNewDraw(now: Date, avoid: number | null): number {
 
 const BIRTHDAY_KEY = 'sah-birthday';
 
-export function rememberBirthday(y: number, m: number, d: number) {
+export function rememberBirthday(y: number, m: number, d: number, leapHalf?: 'am' | 'pm') {
   try {
-    localStorage.setItem(BIRTHDAY_KEY, JSON.stringify([y, m, d]));
+    localStorage.setItem(BIRTHDAY_KEY, JSON.stringify(leapHalf ? [y, m, d, leapHalf] : [y, m, d]));
   } catch {
     /* ignore */
   }
 }
 
-export function recallBirthday(): [number, number, number] | null {
+export function recallBirthday(): [number, number, number, ('am' | 'pm')?] | null {
   try {
     const v = JSON.parse(safeGet(BIRTHDAY_KEY) ?? 'null');
-    return Array.isArray(v) && v.length === 3 ? (v as [number, number, number]) : null;
+    if (!Array.isArray(v) || (v.length !== 3 && v.length !== 4)) return null;
+    const half = v[3] === 'am' || v[3] === 'pm' ? v[3] : undefined;
+    return [Number(v[0]), Number(v[1]), Number(v[2]), half];
   } catch {
     return null;
   }

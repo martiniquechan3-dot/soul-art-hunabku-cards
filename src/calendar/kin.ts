@@ -2,13 +2,16 @@
  * 13 Moon / Dreamspell calendar engine.
  *
  * Reference point: 26 July 1987 = Kin 34 (White Galactic Wizard).
- * Leap days (Feb 29) are "0.0 Hunab Ku" days outside the count, so they
- * share the Kin of Feb 28.
+ * Leap days (Feb 29) are "0.0.Hunab Ku" days outside the 260-Kin count; per
+ * the Foundation for the Law of Time, births before 12:00 noon local time use
+ * Feb 28 and births from 12:00 noon onward use Mar 1.
  */
 import { SEALS, TONES, type Seal, type Tone } from '../data/meta';
 
 const REF = { y: 1987, m: 7, d: 26, kin: 34 };
 const CUM_DAYS = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+
+export type LeapHalf = 'am' | 'pm';
 
 export interface KinInfo {
   kin: number; // 1..260
@@ -32,10 +35,12 @@ export interface FullReading extends Oracle {
 
 const mod = (n: number, m: number) => ((n % m) + m) % m;
 
-/** Day number that ignores leap days; Feb 29 maps onto Feb 28. */
-function noLeapDayNumber(y: number, m: number, d: number): number {
-  const day = m === 2 && d === 29 ? 28 : d;
-  return y * 365 + CUM_DAYS[m - 1] + day;
+/** Day number that ignores leap days; Feb 29 maps onto Feb 28 ('am') or Mar 1 ('pm'). */
+function noLeapDayNumber(y: number, m: number, d: number, leapHalf: LeapHalf = 'am'): number {
+  if (m === 2 && d === 29) {
+    return leapHalf === 'pm' ? y * 365 + CUM_DAYS[2] + 1 : y * 365 + CUM_DAYS[1] + 28;
+  }
+  return y * 365 + CUM_DAYS[m - 1] + d;
 }
 
 export function isValidDate(y: number, m: number, d: number): boolean {
@@ -45,9 +50,13 @@ export function isValidDate(y: number, m: number, d: number): boolean {
   return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
 }
 
-export function kinFromDate(y: number, m: number, d: number): number {
+export function isLeapDay(y: number, m: number, d: number): boolean {
+  return m === 2 && d === 29 && isValidDate(y, m, d);
+}
+
+export function kinFromDate(y: number, m: number, d: number, leapHalf: LeapHalf = 'am'): number {
   if (!isValidDate(y, m, d)) throw new Error(`Invalid date ${y}-${m}-${d}`);
-  const diff = noLeapDayNumber(y, m, d) - noLeapDayNumber(REF.y, REF.m, REF.d);
+  const diff = noLeapDayNumber(y, m, d, leapHalf) - noLeapDayNumber(REF.y, REF.m, REF.d);
   return mod(REF.kin - 1 + diff, 260) + 1;
 }
 

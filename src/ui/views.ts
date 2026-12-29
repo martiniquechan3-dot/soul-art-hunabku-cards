@@ -1,4 +1,4 @@
-import { fullReading, isValidDate, kinFromDate, type KinInfo } from '../calendar/kin';
+import { fullReading, isLeapDay, isValidDate, kinFromDate, type KinInfo, type LeapHalf } from '../calendar/kin';
 import { BRAND, LINKS, OFFERS } from '../config';
 import { drawToday, getTodaysDraw, recallBirthday, redrawToday, rememberBirthday } from '../daily';
 import { ORACLE_ROLES } from '../data/meta';
@@ -66,6 +66,7 @@ export function homeView(el: HTMLElement, go: Navigate) {
 export function birthdayView(el: HTMLElement, go: Navigate) {
   const thisYear = new Date().getFullYear();
   const remembered = recallBirthday();
+  const initialLeap = Boolean(remembered && isLeapDay(remembered[0], remembered[1], remembered[2]));
   const opts = (from: number, to: number, sel: number | undefined, suffix: string) =>
     Array.from({ length: Math.abs(to - from) + 1 }, (_, i) => (from > to ? from - i : from + i))
       .map((v) => `<option value="${v}" ${v === sel ? 'selected' : ''}>${v}${suffix}</option>`)
@@ -87,22 +88,63 @@ export function birthdayView(el: HTMLElement, go: Navigate) {
           <div class="field"><label for="bday-d">日</label>
             <select id="bday-d" class="select" required><option value="" disabled ${remembered ? '' : 'selected'}>日</option>${opts(1, 31, remembered?.[2], '日')}</select></div>
         </div>
+        <div class="leap-box" id="leap-field" role="group" aria-labelledby="leap-title" ${initialLeap ? '' : 'hidden'}>
+          <p class="leap-box__title" id="leap-title">✦ 2月29日（0.0.Hunab Ku）出生時段</p>
+          <p class="leap-box__hint">依照13月亮曆官方規則，這天以當地時間中午 12:00 分界：</p>
+          <div class="leap-box__opts">
+            <label class="leap-opt">
+              <input type="radio" name="bday-half" value="am" ${remembered?.[3] === 'am' ? 'checked' : ''} />
+              <span class="leap-opt__card"><strong>中午 12:00 前</strong><small>上午・對齊 2月28日</small></span>
+            </label>
+            <label class="leap-opt">
+              <input type="radio" name="bday-half" value="pm" ${remembered?.[3] === 'pm' ? 'checked' : ''} />
+              <span class="leap-opt__card"><strong>中午 12:00 後</strong><small>下午・對齊 3月1日</small></span>
+            </label>
+          </div>
+        </div>
         <p class="error" id="bday-error" role="alert"></p>
         <button id="bday-submit" class="btn btn--primary" type="submit">查看我的圖騰 ${ICONS.arrow}</button>
-        <div class="note">${ICONS.info}<span>2月29日出生？依照13月亮曆，這天是「0.0 Hunab Ku」日，會與2月28日同屬一個 Kin。<br>生日只會用來即時計算，不會被收集。</span></div>
+        <div class="note">${ICONS.info}<span>生日只會用來即時計算，不會被收集。<br>如於閏年 2月29日（0.0.Hunab Ku）出生，選取日期後會出現中午 12:00 前／後選項。</span></div>
       </form>
       ${footer()}
     </section>`;
 
+  const ySel = el.querySelector<HTMLSelectElement>('#bday-y')!;
+  const mSel = el.querySelector<HTMLSelectElement>('#bday-m')!;
+  const dSel = el.querySelector<HTMLSelectElement>('#bday-d')!;
+  const leapField = el.querySelector<HTMLElement>('#leap-field')!;
+  const err = el.querySelector<HTMLElement>('#bday-error')!;
+
+  const syncLeapField = () => {
+    err.textContent = '';
+    const y = Number(ySel.value);
+    const m = Number(mSel.value);
+    const d = Number(dSel.value);
+    leapField.hidden = !(y && isLeapDay(y, m, d));
+  };
+
+  [ySel, mSel, dSel].forEach((s) => s.addEventListener('change', syncLeapField));
+  leapField.addEventListener('change', () => {
+    err.textContent = '';
+  });
+
   el.querySelector('#nav-back')!.addEventListener('click', () => go('#/'));
   el.querySelector('#bday-form')!.addEventListener('submit', (e) => {
     e.preventDefault();
-    const y = Number((el.querySelector('#bday-y') as HTMLSelectElement).value);
-    const m = Number((el.querySelector('#bday-m') as HTMLSelectElement).value);
-    const d = Number((el.querySelector('#bday-d') as HTMLSelectElement).value);
-    const err = el.querySelector('#bday-error')!;
+    const y = Number(ySel.value);
+    const m = Number(mSel.value);
+    const d = Number(dSel.value);
     if (!y || !m || !d) return void (err.textContent = '請選擇完整的年、月、日');
     if (!isValidDate(y, m, d)) return void (err.textContent = `${y}年${m}月沒有${d}日，請再檢查一下`);
+    if (isLeapDay(y, m, d)) {
+      const half = el.querySelector<HTMLInputElement>('input[name="bday-half"]:checked')?.value as LeapHalf | undefined;
+      if (!half) {
+        leapField.hidden = false;
+        return void (err.textContent = '請選擇你是中午 12:00 前還是 12:00 後出生');
+      }
+      rememberBirthday(y, m, d, half);
+      return go(`#/kin/${kinFromDate(y, m, d, half)}?d=${y}-${m}-${d}&t=${half}`);
+    }
     rememberBirthday(y, m, d);
     go(`#/kin/${kinFromDate(y, m, d)}?d=${y}-${m}-${d}`);
   });
@@ -228,11 +270,20 @@ export function resultView(el: HTMLElement, go: Navigate, mode: 'kin' | 'today',
   const todayStr = `${now.getFullYear()}.${now.getMonth() + 1}.${now.getDate()}`;
   const ownToday = mode === 'today' && getTodaysDraw() === kin;
 
+  const half = params.get('t');
+  const halfLabel =
+    bday && bday.length === 3 && isLeapDay(bday[0], bday[1], bday[2])
+      ? half === 'pm'
+        ? '（中午12:00後）'
+        : half === 'am'
+          ? '（中午12:00前）'
+          : ''
+      : '';
   const title = mode === 'kin' ? '我的本命圖騰' : '今日共時指引';
   const label =
     mode === 'kin'
       ? bday && bday.length === 3 && isValidDate(bday[0], bday[1], bday[2])
-        ? `生日 ${formatDate(bday[0], bday[1], bday[2])}`
+        ? `生日 ${formatDate(bday[0], bday[1], bday[2])}${halfLabel}`
         : '本命圖騰'
       : `${formatDate(now.getFullYear(), now.getMonth() + 1, now.getDate())}・今日指引`;
   const shareLabel = mode === 'kin' ? '我的本命圖騰' : `今日共時指引 · ${todayStr}`;
